@@ -398,11 +398,11 @@
 
   <!-- TABELA -->
   <div class="card">
-    <h2>Faturamento Detalhado (12 meses)</h2>
+    <h2>Faturamento Detalhado</h2>
 
     <div class="preview-topo">
       <div class="centro">
-        <div class="titulo">Faturamento Realizado</div>
+        <div class="titulo" id="previewTitulo">Faturamento Realizado</div>
         <div class="periodo" id="previewPeriodo">2025/2026</div>
       </div>
       <div class="esquerda">
@@ -514,11 +514,9 @@ const cpfTitularEl = document.getElementById('cpfTitular');
 cpfTitularEl.addEventListener('input', () => aplicarMascaraCPF(cpfTitularEl));
 
 // ====== DISTRIBUIÇÃO CRESCENTE SUAVE ======
-// Gera 12 valores crescentes com pouca variação (~35% do primeiro ao último)
-// Ajusta para bater exatamente o total informado.
 function distribuirCrescenteSuave(total) {
-  const fatorInicial = 0.85;  // primeiro mês = 85% da média
-  const fatorFinal   = 1.15;  // último mês  = 115% da média
+  const fatorInicial = 0.85;
+  const fatorFinal   = 1.15;
   const media = total / 12;
   const passos = 11;
   let valores = [];
@@ -528,13 +526,11 @@ function distribuirCrescenteSuave(total) {
     valores.push(media * fator);
     soma += valores[i];
   }
-  // Ajuste fino para bater o total
   const ajuste = total - soma;
   for (let i = 0; i < 12; i++) {
     valores[i] += ajuste / 12;
-    valores[i] = Math.round(valores[i] / 10) * 10; // arredonda para dezena
+    valores[i] = Math.round(valores[i] / 10) * 10;
   }
-  // Corrige diferença do arredondamento no último
   const somaFinal = valores.reduce((a,b) => a+b, 0);
   valores[11] += total - somaFinal;
   return valores;
@@ -681,6 +677,15 @@ function render() {
   document.getElementById('previewPeriodo').textContent = document.getElementById('periodo').value || '';
   document.getElementById('previewEmpresa').textContent = document.getElementById('empresa').value || '';
   document.getElementById('previewCnpj').textContent = 'CNPJ: ' + (document.getElementById('cnpj').value || '');
+
+  // Atualiza o título dinâmico com a quantidade de meses
+  const qtdMeses = dados.length;
+  const tituloEl = document.getElementById('previewTitulo');
+  if (tituloEl) {
+    tituloEl.textContent = qtdMeses > 0
+      ? `Faturamento Detalhado Previsto e Realizado de ${qtdMeses} ${qtdMeses === 1 ? 'Mês' : 'Meses'}`
+      : 'Faturamento Realizado';
+  }
 
   if (dados.length === 0) {
     corpo.innerHTML = '<tr><td colspan="5" class="empty">Nenhum mês adicionado ainda.</td></tr>';
@@ -840,7 +845,11 @@ function gerarPDF() {
 
   doc.setFont('helvetica','bold');
   doc.setFontSize(11);
-  doc.text('1. Faturamento Detalhado Previsto e Realizado de 12 Meses.', 14, 53);
+
+  // Título dinâmico conforme a quantidade de meses
+  const qtdMeses = dados.length;
+  const textoMeses = qtdMeses === 1 ? 'Mês' : 'Meses';
+  doc.text(`1. Faturamento Detalhado Previsto e Realizado de ${qtdMeses} ${textoMeses}.`, 14, 53);
 
   const linhas = dados.map(d => [d.mes, d.ano, d.tipo, formatarMoeda(d.valor)]);
   const total = dados.reduce((s,d) => s + d.valor, 0);
@@ -865,7 +874,7 @@ function gerarPDF() {
   let y = doc.lastAutoTable.finalY + 15;
   doc.setFont('helvetica','bold');
   doc.setFontSize(11);
-  doc.text('2. Faturamento Total Previsto e Realizado de 12 Meses', 14, y);
+  doc.text(`2. Faturamento Total Previsto e Realizado de ${qtdMeses} ${textoMeses}`, 14, y);
 
   y += 8;
   doc.autoTable({
